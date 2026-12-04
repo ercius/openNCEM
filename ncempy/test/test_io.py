@@ -106,3 +106,77 @@ def test_read(data_location):
             file_dict = nio.read(file)
             if file_dict:
                 assert 'data' in file_dict
+
+
+def test_multi_dataset_emd_and_list_datasets(tmp_path):
+    """Verify universal dataset_num, legacy dsetNum, and list_datasets on multi-dataset EMD."""
+    emd_path = tmp_path / 'multi.emd'
+    arr0 = np.full((12, 16), 1.0, dtype=np.float32)
+    arr1 = np.full((20, 24), 5.0, dtype=np.float32)
+    dims0 = nio.emd.defaultDims(arr0)
+    dims1 = nio.emd.defaultDims(arr1)
+    with nio.emd.fileEMD(emd_path, readonly=False) as f:
+        f.put_emdgroup('first_channel', arr0, dims0)
+        f.put_emdgroup('second_channel', arr1, dims1)
+
+    dsets = ncempy.list_datasets(emd_path)
+    assert len(dsets) == 2
+    assert dsets[0]['index'] == 0
+    assert dsets[0]['name'] == 'first_channel'
+    assert dsets[0]['shape'] == (12, 16)
+    assert dsets[0]['format'] == 'emd'
+    assert dsets[1]['index'] == 1
+    assert dsets[1]['name'] == 'second_channel'
+    assert dsets[1]['shape'] == (20, 24)
+
+    r0 = ncempy.read(emd_path, dataset_num=0)
+    r1 = ncempy.read(emd_path, dataset_num=1)
+    r1_legacy = ncempy.read(emd_path, dsetNum=1)
+    r1_direct = nio.emd.emdReader(emd_path, dataset_num=1)
+    assert r0['data'].shape == (12, 16)
+    assert r1['data'].shape == (20, 24)
+    assert np.allclose(r1['data'], 5.0)
+    assert np.allclose(r1_legacy['data'], 5.0)
+    assert np.allclose(r1_direct['data'], 5.0)
+
+
+def test_dm_dataset_num_and_list_datasets(data_location):
+    """Verify dmReader and ncempy.read accept dataset_num and dSetNum, and list_datasets works."""
+    dm_path = data_location / 'dmTest_float32_nonSquare_diffPixelSize.dm4'
+    dsets = ncempy.list_datasets(dm_path)
+    assert len(dsets) >= 1
+    assert dsets[0]['index'] == 0
+    assert dsets[0]['shape'] == (64, 128)
+    assert dsets[0]['format'] == 'dm'
+
+    r_new = ncempy.read(dm_path, dataset_num=0)
+    r_dm_new = nio.dm.dmReader(dm_path, dataset_num=0)
+    r_dm_old = nio.dm.dmReader(dm_path, dSetNum=0)
+    assert r_new['data'].shape == (64, 128)
+    assert np.array_equal(r_new['data'], r_dm_new['data'])
+    assert np.array_equal(r_new['data'], r_dm_old['data'])
+
+
+def test_list_datasets_velox_and_mrc(data_location, tmp_path):
+    """Verify list_datasets on Velox EMD (if present in test data) and MRC."""
+    mrc_path = tmp_path / 'sample.mrc'
+    nio.mrc.mrcWriter(mrc_path, np.ones((3, 10, 12), dtype=np.float32), (1, 1, 1))
+    mrc_dsets = ncempy.list_datasets(mrc_path)
+    assert len(mrc_dsets) == 1
+    assert mrc_dsets[0]['format'] == 'mrc'
+    assert mrc_dsets[0]['shape'] == (3, 10, 12)
+
+    velox_files = list(data_location.glob('*Velox*.emd')) + list(data_location.glob('*HAADF*.emd'))
+    for vf in velox_files:
+        vdsets = ncempy.list_datasets(vf)
+        assert len(vdsets) >= 1
+        assert vdsets[0]['format'] == 'emdVelox'
+        assert vdsets[0]['shape'] is not None
+
+
+def test_filedm_missing_file_clean_destructor(tmp_path):
+    """Ensure fileDM.__del__ does not raise AttributeError when file open fails."""
+    missing = tmp_path / 'does_not_exist.dm4'
+    with pytest.raises(FileNotFoundError):
+        nio.dm.fileDM(missing)
+

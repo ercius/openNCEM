@@ -230,7 +230,7 @@ class fileDM:
         """Destructor which also closes the file
 
         """
-        if not self.fid.closed:
+        if hasattr(self, 'fid') and self.fid is not None and not self.fid.closed:
             if self._v:
                 print('Closing input file: {}'.format(self.file_path))
             self.fid.close()
@@ -1212,7 +1212,7 @@ class fileDM:
         return mm
 
 
-def dmReader(filename, dSetNum=0, verbose=False, on_memory=True):
+def dmReader(filename, dataset_num=0, verbose=False, on_memory=True, dSetNum=None):
     """A simple function to parse the file and read the requested dataset.
     Most users will want to use this function to simplify reading data
     directly into memory and to retriece the spatial axes (i.e. energy axis).
@@ -1221,12 +1221,14 @@ def dmReader(filename, dSetNum=0, verbose=False, on_memory=True):
     ----------
         filename : str
             The filename to open and read into memory
-        dSetNum : int
+        dataset_num : int
             The number of the data set to read. Almost always should be = 0. Default = 0
         verbose : bool
             Allow extra printing to see file internals. Default = False
         on_memory : bool, default True
             Whether to use the on_memory option of fileDM. Usually provides much faster data reading.
+        dSetNum : int, optional
+            Deprecated alias for ``dataset_num``, kept for backwards compatibility.
 
     Notes
     -----
@@ -1247,10 +1249,13 @@ def dmReader(filename, dSetNum=0, verbose=False, on_memory=True):
         >> im0 = dm.dmReader('filename.dm3')
         >> plt.imshow(im0['data']) #show the single image from the data file
     """
+    if dSetNum is not None:
+        dataset_num = dSetNum
+
     # Open the file
     with fileDM(filename, verbose, on_memory=on_memory) as f1:
         # Get the requested dataset
-        im1 = f1.getDataset(dSetNum)
+        im1 = f1.getDataset(dataset_num)
         allTags = f1.allTags
         
     # Now prepare nice coordinates (like energy loss axis for spectra)

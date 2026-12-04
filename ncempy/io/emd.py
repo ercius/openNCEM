@@ -603,7 +603,7 @@ def defaultDims(data, pixel_size=None, pixel_unit=None):
     return dims
 
 
-def emdReader(filename, dsetNum=0):
+def emdReader(filename, dataset_num=0, dsetNum=None):
     """ A simple helper function to read in the data and metadata 
     in a structured format similar to the other ncempy readers.
 
@@ -615,8 +615,10 @@ def emdReader(filename, dsetNum=0):
     ----------
         filename : str or pathlib.Path
             The path to the file as a string.
-        dsetNum : int
+        dataset_num : int
             The index of the data set to load.
+        dsetNum : int, optional
+            Deprecated alias for ``dataset_num``, kept for backwards compatibility.
             
     Returns
     -------
@@ -625,17 +627,20 @@ def emdReader(filename, dsetNum=0):
 
     Example
     -------
-        Simply load all data and metadata from a data set in an EMD Velox file
+        Simply load all data and metadata from a data set in an EMD file
             >> import ncempy.io as nio
-            >> emd0 = nio.emd.emdReader('filename.emd', dsetNum = 0)
+            >> emd0 = nio.emd.emdReader('filename.emd', dataset_num=0)
 
     """
+    if dsetNum is not None:
+        dataset_num = dsetNum
+
     with fileEMD(filename, readonly=True) as emd0:
-        d, dims = emd0.get_emdgroup(dsetNum)  # memmap must be false. File is closed
+        d, dims = emd0.get_emdgroup(dataset_num)  # memmap must be false. File is closed
         out = {'data': d, 'filename': filename, 'pixelSize': []}
 
         # Get the group name
-        name = emd0.list_emds[dsetNum].name.split('/')[-1]
+        name = emd0.list_emds[dataset_num].name.split('/')[-1]
         out['name'] = name
 
         for dim in dims:
