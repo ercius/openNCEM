@@ -104,7 +104,8 @@ class fileEMDVelox:
 
         """
         # close the file
-        self._file_hdl.close()
+        if hasattr(self, '_file_hdl') and self._file_hdl is not None:
+            self._file_hdl.close()
 
     def __enter__(self):
         """ Implement python's with statement
@@ -296,7 +297,7 @@ class fileEMDVelox:
                 pass
         return meta_data
         
-def emdVeloxReader(filename, dsetNum=0):
+def emdVeloxReader(filename, dataset_num=0, dsetNum=None):
     """ A simple helper function to read in the data and metadata in a 
     structured format similar to the other ncempy readers.
 
@@ -308,8 +309,10 @@ def emdVeloxReader(filename, dsetNum=0):
     ----------
         filename : str or pathlib.Path
             The path to the file.
-        dsetNum : int, default = 0
+        dataset_num : int, default = 0
             The index of the data set to load.
+        dsetNum : int, optional
+            Deprecated alias for ``dataset_num``, kept for backwards compatibility.
     Returns
     -------
         : dict
@@ -319,11 +322,14 @@ def emdVeloxReader(filename, dsetNum=0):
     -------
         Load all data and metadata from a data set in an EMD file
             >> import ncempy.io as nio
-            >> emd0 = nio.emdVelox.emdVeloxReader('filename.emd', dsetNum = 0)
+            >> emd0 = nio.emdVelox.emdVeloxReader('filename.emd', dataset_num=0)
 
     """
+    if dsetNum is not None:
+        dataset_num = dsetNum
+
     with fileEMDVelox(filename) as emd0:
-        d, md = emd0.get_dataset(dsetNum)
+        d, md = emd0.get_dataset(dataset_num)
         out = {'data': d, 'filename': filename}
         out.update(md)
 
