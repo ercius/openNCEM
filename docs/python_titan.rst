@@ -10,15 +10,15 @@ STEM_minimal.py
 
 A minimal script demonstrating how to connect to the microscope and TIA in STEM mode and acquire a single image (not saved).
 
-STEMexperiments.py
--------------------
+STEM_experiments_tk.py
+----------------------
 
-Acquires STEM data experiments such as focal series, scanning rotation series, time series, and single images. All data is saved as a Berkeley EMD file, readable with ``ncempy.io.emd``.
+A tkinter GUI script that acquires STEM data experiments such as focal series, scanning rotation series, time series, and single images. All data is saved as a Berkeley EMD file, readable with ``ncempy.read`` or the TemDataBrowser GUI application.
 
-STEMTomo7.py
--------------
+STEMTomo_tk.py
+--------------
 
-Acquires STEM tomography tilt series manually, saving all metadata and images to a Berkeley EMD file. Supports multiple images per tilt angle or a scan rotation series for dose fractionation and drift correction. Works with both the TEAM Stage and the FEI Compustage.
+A tkinter GUI script that acquires STEM tomography tilt series manually, saving all metadata and images to a Berkeley EMD file (readable with ``ncempy.read`` or the TemDataBrowser GUI application). Supports multiple images per tilt angle or a scan rotation series for dose fractionation and drift correction. Works with both the TEAM Stage and the FEI Compustage.
 
 KStilter.py
 ------------
