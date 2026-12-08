@@ -13,7 +13,7 @@ A minimal script demonstrating how to connect to the microscope and TIA in STEM 
 STEM_experiments_tk.py
 ----------------------
 
-A tkinter GUI script that acquires STEM data experiments such as focal series, scanning rotation series, time series, and single images. All data is saved as a Berkeley EMD file, readable with ``ncempy.io.emd``.
+A tkinter GUI script that acquires STEM data experiments such as focal series, scanning rotation series, time series, and single images. All data is saved as a Berkeley EMD file, readable with ``ncempy.read``.
 
 STEMTomo_tk.py
 --------------
