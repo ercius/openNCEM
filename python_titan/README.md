@@ -15,3 +15,12 @@ A `tkinter` GUI application for manually acquiring STEM tomography tilt series, 
 
 ### `KStilter.py`
 A `wxPython` GUI script for determining the stage tilt required to bring a crystal on axis by clicking a position in a CBED pattern acquired from the FEI Flucam via TIA. Currently supports the NCEM TEAM Stage and FEI Flucam.
+
+## Requirements
+
+All scripts run on Windows with Thermo Fisher (FEI) TEMScripting and TIA installed:
+
+- **Core (all scripts):** `comtypes`, `numpy`
+- **`STEM_experiments_tk.py` & `STEMTomo_tk.py`:** `h5py`, `Pillow`, `tkinter` (bundled with standard Windows Python)
+- **`STEM_experiments_tk.py` (4D-STEM tab):** `pyzmq`
+- **`KStilter.py`:** `wxPython`, `matplotlib`, `h5py`
