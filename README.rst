@@ -17,6 +17,10 @@ To ensure dependencies for the EDS tomography reconstruction are installed:
 
 ``>> pip install ncempy[edstomo]``
 
+For interactive Jupyter notebook visualization widgets:
+
+``>> pip install ncempy[jupyter]``
+
 Components
 ==========
 

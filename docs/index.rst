@@ -18,6 +18,12 @@ If you wish to install the optional EDSTomo module then run:
 
     pip install 'ncempy[edstomo]'
 
+For interactive Jupyter notebook visualization widgets:
+
+.. code-block:: bash
+
+    pip install 'ncempy[jupyter]'
+
 Components
 ----------
 
@@ -45,6 +51,16 @@ an easily human readable form.
    >>> data = ncempy.read('path/to/file/data.dm3')
    >>> print(data['data'].shape) # the shape of the data
    >>> print(data['pixelSize']) # print the pixel size
+
+For files containing multiple datasets (such as EMD or DM files), you can inspect
+the available datasets without loading pixel data and select a specific dataset
+with ``dataset_num``:
+
+.. code-block:: python
+
+   >>> import ncempy
+   >>> ncempy.list_datasets('path/to/file/data.emd')
+   >>> data = ncempy.read('path/to/file/data.emd', dataset_num=1)
 
 For developers
 ^^^^^^^^^^^^^^
