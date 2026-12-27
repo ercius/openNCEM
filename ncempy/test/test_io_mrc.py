@@ -8,6 +8,7 @@ from pathlib import Path
 import tempfile
 import numpy as np
 
+import ncempy.io.emd
 import ncempy.io.mrc
 
 
@@ -87,6 +88,42 @@ class Testmrc:
             assert f0.minMaxMean[0] == pytest.approx(data.min())
             assert f0.minMaxMean[1] == pytest.approx(data.max())
             assert f0.minMaxMean[2] == pytest.approx(data.mean())
+
+    def test_mrc2emd(self, tmp_path):
+        data = np.arange(4 * 5 * 6, dtype=np.float32).reshape((4, 5, 6))
+        ncempy.io.mrc.mrcWriter(tmp_path / 'temp.mrc', data, (3, 2, 0.5))
+
+        ncempy.io.mrc.mrc2emd(str(tmp_path / 'temp.mrc'))
+
+        # The pixel size is in Angstroms in MRC files and in nanometers in the EMD file
+        emd0 = ncempy.io.emd.emdReader(tmp_path / 'temp.emd')
+        assert np.array_equal(emd0['data'], data)
+        assert np.allclose(emd0['pixelSize'], (0.3, 0.2, 0.05))
+        assert emd0['pixelUnit'] == ['nm', 'nm', 'nm']
+        assert emd0['pixelName'] == ['z', 'y', 'x']
+
+    def test_mrc2emd_tilt_series(self, tmp_path):
+        ncempy.io.mrc.mrcWriter(tmp_path / 'temp.mrc', np.ones((10, 11, 12), dtype=np.float32), (1, 2, 3))
+        ext_header = np.zeros((1024, 32), dtype=np.float32)
+        ext_header[:, 11] = 5e-10  # pixel size in meters
+        self._add_extended_header(tmp_path / 'temp.mrc', ext_header.tobytes())
+
+        ncempy.io.mrc.mrc2emd(tmp_path / 'temp.mrc')
+
+        # The first dimension counts the images
+        emd0 = ncempy.io.emd.emdReader(tmp_path / 'temp.emd')
+        assert np.allclose(emd0['pixelSize'], (1, 0.5, 0.5))
+        assert emd0['pixelUnit'] == ['', 'nm', 'nm']
+
+    def test_emd2mrc(self, tmp_path):
+        data = np.arange(4 * 5 * 6, dtype=np.float32).reshape((4, 5, 6))
+        ncempy.io.emd.emdWriter(tmp_path / 'temp.emd', data, pixel_size=(1, 0.2, 0.05), pixel_unit=('nm',) * 3)
+
+        ncempy.io.mrc.emd2mrc(str(tmp_path / 'temp.emd'), '/data/converted')
+
+        mrc0 = ncempy.io.mrc.mrcReader(tmp_path / 'temp.mrc')
+        assert np.array_equal(mrc0['data'], data)
+        assert np.allclose(mrc0['voxelSize'], (1, 2, 0.5))
 
     # def test_metadata(self):
     #     file_path = Path('/mnt/NAS-NCEM_Data/TitanX/KateG/KateG/Greenlee_20190413_FeFeO_KGBox4G2/tiltSeries_20190413_FeFeO_neg70to65.mrc')
