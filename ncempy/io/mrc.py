@@ -532,12 +532,16 @@ def mrc2emd(file_name):
     tomo = mrcReader(file_name)
 
     # create the HDF5 file
-    with h5py.File(file_name.rsplit('.mrc', 1)[0] + '.emd', 'w') as f1:  # w- will error if the file exists
+    with h5py.File(str(file_name).rsplit('.mrc', 1)[0] + '.emd', 'w') as f1:  # w- will error if the file exists
 
         # Create the axis vectors in nanometers. Standard MRC pixel size is in Angstroms
-        xFull = np.linspace(0, tomo['voxelSize'][0] * tomo['data'].shape[0] - 1, tomo['data'].shape[0])
-        yFull = np.linspace(0, tomo['voxelSize'][1] * tomo['data'].shape[1] - 1, tomo['data'].shape[1])
-        zFull = np.linspace(0, tomo['voxelSize'][2] * tomo['data'].shape[2] - 1, tomo['data'].shape[2])
+        zFull, yFull, xFull = [np.arange(num) * voxel / 10
+                               for num, voxel in zip(tomo['data'].shape, tomo['voxelSize'])]
+        zUnits = 'nm'
+        if 'FEIinfo' in tomo:
+            # The images are a tilt series. The first voxel size is only a placeholder
+            zFull = np.arange(tomo['data'].shape[0])
+            zUnits = ''
 
         # Root data group
         dataTop = f1.create_group('data')
@@ -552,15 +556,15 @@ def mrc2emd(file_name):
         except MemoryError:
             raise MemoryError("Not enough memory to write out data to EMD file")
 
-        dim1 = tiltseriesGroup.create_dataset('dim1', data=xFull)
-        dim1.attrs['name'] = np.string_('x')
-        dim1.attrs['units'] = np.string_('')
+        dim1 = tiltseriesGroup.create_dataset('dim1', data=zFull)
+        dim1.attrs['name'] = np.bytes_('z')
+        dim1.attrs['units'] = np.bytes_(zUnits)
         dim2 = tiltseriesGroup.create_dataset('dim2', data=yFull)
-        dim2.attrs['name'] = np.string_('y')
-        dim2.attrs['units'] = np.string_('')
-        dim3 = tiltseriesGroup.create_dataset('dim3', data=zFull)
-        dim3.attrs['name'] = np.string_('z')
-        dim3.attrs['units'] = np.string_('')
+        dim2.attrs['name'] = np.bytes_('y')
+        dim2.attrs['units'] = np.bytes_('nm')
+        dim3 = tiltseriesGroup.create_dataset('dim3', data=xFull)
+        dim3.attrs['name'] = np.bytes_('x')
+        dim3.attrs['units'] = np.bytes_('nm')
 
         # Create the other groups
         scopeGroup = f1.create_group('Microscope')
@@ -788,8 +792,8 @@ def emd2mrc(filename, dsetPath):
         for ii in range(1, 4):
             print('name, units = {}, {}'.format(f1[dimsPath + str(ii)].attrs['name'],
                                                 f1[dimsPath + str(ii)].attrs['units']))
-        pixelSizeX = (f1[dsetPath + '/dim2'][1] - f1[dsetPath + '/dim2'][0]) * 10  # change nanometers to Ang
-        pixelSizeY = (f1[dsetPath + '/dim3'][1] - f1[dsetPath + '/dim3'][0]) * 10  # change nanometers to Ang
+        pixelSizeY = (f1[dsetPath + '/dim2'][1] - f1[dsetPath + '/dim2'][0]) * 10  # change nanometers to Ang
+        pixelSizeX = (f1[dsetPath + '/dim3'][1] - f1[dsetPath + '/dim3'][0]) * 10  # change nanometers to Ang
 
         filenameOut = filename.split('.emd')[
                           0] + '.mrc'  # use the first part of the file as the prefix removing the .emd on the end
